@@ -1,7 +1,6 @@
 Framework = nil
 CurrentResourceName = GetCurrentResourceName()
 local duiObj = nil
-local doingDataHeist = false
 local laptopPropName = joaat("prop_laptop_lester2")
 
 SetTimeout(0, function()
@@ -122,138 +121,49 @@ if Config.DataHeists.Enabled then
         end)
     end
 
-    function GetDataHeistAtCoords(coords)
-        local nearest
-        local nearestDistance
-        for heistCoords, radius in pairs(Config.DataHeists.Areas) do
-            local distance = #(coords - heistCoords)
-            if distance <= radius then
-                if not nearest or nearestDistance > distance then
-                    nearest = heistCoords
-                    nearestDistance = distance
-                end
-            end
-        end
-        return nearest
+    -- The server checks every step (area, order, ip/port, delay). The client only relays the commands.
+    local function HeistStep(step, cb, ip, port)
+        Framework.TriggerServerCallback("ccmp:dataHeistStep", function(result)
+            cb(result)
+        end, step, ip, port)
     end
 
-    local heistIP = ""
-    local heistPort = ""
-    local curHeistCoords
-    local canBreach = false
-
     local commands = {
-
         ---@param cb function
         ["detect"] = function(_, cb)
-            local ped = PlayerPedId()
-            local coords = GetEntityCoords(ped)
-            curHeistCoords = GetDataHeistAtCoords(coords)
-
-            if not curHeistCoords then
-                cb(false)
-                return
-            end
-
-            DataHeistAreaCheck(curHeistCoords)
-            canBreach = false
-            heistIP = ""
-
-            for _, v in ipairs({ -- get unique ip address from coords
-            curHeistCoords.x,
-            curHeistCoords.y,
-            curHeistCoords.z,
-            curHeistCoords.y-curHeistCoords.x,
-            }) do
-                if heistIP ~= "" then
-                    heistIP = heistIP.."."
-                end
-                heistIP = heistIP..(10 + (math.floor(v) % 200))
-            end
-
-            cb(heistIP)
+            HeistStep("detect", cb)
         end,
 
         ---@param cb function
         ["scan"] = function(data, cb)
-            if data["-ports"] == heistIP then
-                heistPort = (1000 + (math.floor(curHeistCoords.x+curHeistCoords.y) % 64535))..""
-                cb(heistPort)
-            else
-                cb(false)
-            end
+            HeistStep("scan", cb, data["-ports"])
         end,
 
         ---@param cb function
         ["infiltrate"] = function(data, cb)
-            if data["-ip"] == heistIP and data["-port"] == heistPort then
-                canBreach = true
-                cb(true)
-            else
-                cb(false)
-            end
+            HeistStep("infiltrate", cb, data["-ip"], data["-port"])
         end,
 
         ---@param cb function
         ["breach"] = function(data, cb)
-            if data["-ip"] == heistIP and data["-port"] == heistPort then
-                if not canBreach then
-                    return cb("no")
-                end
-
-                Framework.TriggerServerCallback("ccmp:dataHeist", function(result)
-                    cb(result)
-                end, curHeistCoords)
-            else
-                cb(false)
-            end
+            HeistStep("breach", cb, data["-ip"], data["-port"])
         end,
     }
 
     RegisterNUICallback("dataHeist", function(data, cb)
-        commands[data.cmd](data, cb)
+        local command = type(data) == "table" and commands[data.cmd]
+        if not command then return cb(false) end
+        command(data, cb)
     end)
 
     RegisterNUICallback("sellData", function(data, cb)
-        if curHeistCoords then
-            Framework.TriggerServerCallback("ccmp:dataHeistClaim", function(result, reward)
-                if result then
-                    StopDataHeist()
-                end
-
-                cb({
-                    ok = result,
-                    reward = reward
-                })
-            end, curHeistCoords, data.path)
-        else
-            cb({})
-        end
+        Framework.TriggerServerCallback("ccmp:dataHeistClaim", function(result, reward)
+            cb({
+                ok = result,
+                reward = reward
+            })
+        end, data and data.path)
     end)
-
-    function StopDataHeist()
-        heistIP = ""
-        heistPort = ""
-        curHeistCoords = nil
-        canBreach = false
-        doingDataHeist = false
-    end
-
-    function DataHeistAreaCheck(heistCoords)
-        CreateThread(function()
-            local ped = PlayerPedId()
-            local radius = Config.DataHeists.Areas[heistCoords]
-            while doingDataHeist do
-                local coords = GetEntityCoords(ped)
-                local distance = #(coords - heistCoords)
-                if distance > radius then
-                    StopDataHeist()
-                    break
-                end
-                Wait(100)
-            end
-        end)
-    end
 
     RegisterNetEvent("ccmp:dataHeistCall", function(gps)
         SetNewWaypoint(gps.x, gps.y)

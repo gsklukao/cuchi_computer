@@ -17,6 +17,7 @@ Config.DataHeists = {
     Reward = { 10000, 20000 }, -- random between [1] and [2]
     TypeOfDelay = "each", -- "each": one delay for each area OR "all": one delay for all areas
     Delay = 60, -- in minutes
+    MinimumDuration = 30, -- in seconds: minimum time between "detect" and selling the data (anti-automation)
     JobsToCall = { "police", "sheriff" }, -- jobs to send call when a heist is triggered
     Areas = {
         --[coords as vector3] = areaRadius in meters
