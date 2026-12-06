@@ -131,7 +131,7 @@ window.addEventListener("message", (event) => {
                                     newElement.innerHTML = `
                                     <h1>${row.title}</h1>
                                     <div class="market-desc">${row.description}</div>
-                                    <p class="market-post-id">ID: ${row.id} ${identifier == row.seller ? "("+GetLocale("market_yours")+")" : ""}</p>
+                                    <p class="market-post-id">ID: ${row.id} ${row.mine ? "("+GetLocale("market_yours")+")" : ""}</p>
                                     `;
                                 }
                                 else if (appName == "themes") {
@@ -648,7 +648,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             newElement.innerHTML = `
                             <h1>${row.title}</h1>
                             <div class="market-desc">${row.description}</div>
-                            <p class="market-post-id">ID: ${row.id} ${identifier == row.seller ? "("+GetLocale("market_yours")+")" : ""}</p>
+                            <p class="market-post-id">ID: ${row.id} ${row.mine ? "("+GetLocale("market_yours")+")" : ""}</p>
                             `;
 
                             container.appendChild(newElement);
