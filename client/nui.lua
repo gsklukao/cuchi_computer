@@ -34,7 +34,7 @@ function OpenUI(location)
             Location = nil
             CustomNotification(GetLocale("already_in_use"))
         end
-    end, Location)
+    end, Location, isLaptop)
 end
 
 exports("isComputerOpen", function()
@@ -53,7 +53,7 @@ RegisterNUICallback("exit", function(_, cb)
     StopAnimation(isLaptop)
     SetNuiFocus(false, false)
     UIOpen = false
-    TriggerServerEvent("ccmp:stopComputer", Location, isLaptop)
+    TriggerServerEvent("ccmp:stopComputer")
     Location = nil
     isLaptop = false
     cb("OK")

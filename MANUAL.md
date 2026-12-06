@@ -81,6 +81,7 @@ Arquivo: `config.lua`.
 | `Config.DataHeists.Reward` | `{min, max}` | Sim | Recompensa sorteada entre os dois valores. Padrão: `10000` a `20000` |
 | `Config.DataHeists.TypeOfDelay` | string | Sim | `"each"` = um cooldown por área; `"all"` = um cooldown global |
 | `Config.DataHeists.Delay` | número (min) | Sim | Cooldown entre assaltos. Padrão: `60` |
+| `Config.DataHeists.MinimumDuration` | número (s) | Não | Tempo mínimo entre o `detect` e a venda dos dados, contra roteiro automático. Padrão: `30` |
 | `Config.DataHeists.JobsToCall` | lista | Sim | Jobs que recebem o alerta com o GPS. Padrão: `police`, `sheriff` |
 | `Config.DataHeists.Areas` | tabela | Sim | `[vector3] = raio em metros`. Padrão: as 5 Fleeca + o estacionamento da Arcadius (raio 50) |
 
@@ -175,7 +176,7 @@ Fluxo: `detect -ip` para achar o alvo, `scan -ports` para descobrir a porta, `in
 
 Cada assalto disparado envia o alerta `ccmp:dataHeistCall` com o GPS do jogador para todos os jogadores online cujo job esteja em `Config.DataHeists.JobsToCall`.
 
-O servidor valida a distância do jogador até o centro da área em toda etapa, e o caminho de rede gerado só pode ser reclamado uma vez — e apenas na área em que foi criado. O cooldown é controlado por `Config.DataHeists.Delay`, por área ou global conforme `TypeOfDelay`.
+O servidor confere cada etapa: o computador precisa estar aberto pelo próprio jogador, ele precisa estar dentro da área, os passos seguem a ordem (`detect` → `scan` → `infiltrate` → `breach`) e o IP e a porta são gerados no servidor. O caminho de rede gerado é do jogador que invadiu, só pode ser reclamado uma vez, na área em que foi criado e depois de `Config.DataHeists.MinimumDuration` segundos. O cooldown é controlado por `Config.DataHeists.Delay`, por área ou global conforme `TypeOfDelay`.
 
 ---
 

@@ -94,6 +94,27 @@ CreateThread(function()
     end)
 end)
 
+-- What each player receives from an application. For the market, the seller's identifier
+-- (the player's Rockstar license by default) is replaced by a "mine" flag: it used to be sent to everyone.
+local function DataForPlayer(src, app, result)
+    if app ~= "market" or type(result) ~= "table" then return result end
+    local identifier = Config.Functions.GetIdentifier(src, Framework.GetPlayerFromId(src))
+    local rows = {}
+    for i, row in ipairs(result) do
+        rows[i] = {
+            id = row.id,
+            title = row.title,
+            description = row.description,
+            mine = identifier ~= nil and row.seller == identifier
+        }
+    end
+    return rows
+end
+
+local function SendAppData(src, app, result)
+    TriggerClientEvent("cuchi_computer:getApplicationsData", src, app, DataForPlayer(src, app, result))
+end
+
 RegisterNetEvent("cuchi_computer:getApplicationsData", function(specifiedApplication)
     local _source = source
     if not specifiedApplication then
@@ -101,10 +122,10 @@ RegisterNetEvent("cuchi_computer:getApplicationsData", function(specifiedApplica
             if appCache[app].needsRefresh then
                 MySQL.query("SELECT "..selections.." FROM computers_"..app, {}, function(result)
                     appCache[app] = { needsRefresh = false, result = result }
-                    TriggerClientEvent("cuchi_computer:getApplicationsData", _source, app, result)
+                    SendAppData(_source, app, result)
                 end)
             else
-                TriggerClientEvent("cuchi_computer:getApplicationsData", _source, app, appCache[app].result)
+                SendAppData(_source, app, appCache[app].result)
             end
         end
     else
@@ -113,10 +134,10 @@ RegisterNetEvent("cuchi_computer:getApplicationsData", function(specifiedApplica
             if appCache[specifiedApplication].needsRefresh then
                 MySQL.query("SELECT "..knownAppQuery.." FROM computers_"..specifiedApplication, {}, function(result)
                     appCache[specifiedApplication] = { needsRefresh = false, result = result }
-                    TriggerClientEvent("cuchi_computer:getApplicationsData", _source, specifiedApplication, result)
+                    SendAppData(_source, specifiedApplication, result)
                 end)
             else
-                TriggerClientEvent("cuchi_computer:getApplicationsData", _source, specifiedApplication, appCache[specifiedApplication].result)
+                SendAppData(_source, specifiedApplication, appCache[specifiedApplication].result)
             end
         end
     end
