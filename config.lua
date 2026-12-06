@@ -143,15 +143,37 @@ else
         DrawMarker(20, coords.x, coords.y, coords.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.25, 0.25, 0.25, 20, 20, 200, 100, true, true, 2, false, nil, nil, false)
     end
 
+    -- With ox_lib started, help and notifications use its UI (native help/feed overlap the chat and minimap).
+    -- Without ox_lib, the original native GTA notifications are used.
+    local function HasOxLib() return GetResourceState("ox_lib") == "started" end
+    local helpUntil
+
     CustomHelpNotification = function(text)
-        AddTextEntry("computers:notif", text)
-        BeginTextCommandDisplayHelp("computers:notif")
-        EndTextCommandDisplayHelp(0, false, true, -1)
+        if not HasOxLib() then
+            AddTextEntry("computers:notif", text)
+            BeginTextCommandDisplayHelp("computers:notif")
+            EndTextCommandDisplayHelp(0, false, true, -1)
+            return
+        end
+        text = text:gsub("~INPUT_[%w_]+~", "[E]"):gsub("~%a~", "")
+        local first = not helpUntil
+        helpUntil = GetGameTimer() + 250
+        exports.ox_lib:showTextUI(text)
+        if not first then return end
+        CreateThread(function()
+            while GetGameTimer() < helpUntil do Wait(100) end
+            helpUntil = nil
+            exports.ox_lib:hideTextUI()
+        end)
     end
 
     CustomNotification = function(text)
-        BeginTextCommandThefeedPost("STRING")
-        AddTextComponentSubstringPlayerName(text)
-        EndTextCommandThefeedPostTicker(false, true)
+        if not HasOxLib() then
+            BeginTextCommandThefeedPost("STRING")
+            AddTextComponentSubstringPlayerName(text)
+            EndTextCommandThefeedPostTicker(false, true)
+            return
+        end
+        TriggerEvent("ox_lib:notify", { description = (text:gsub("~%a~", "")), type = "inform" })
     end
 end
