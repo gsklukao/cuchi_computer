@@ -88,7 +88,7 @@ if Config.DataHeists.Enabled then
             if distance <= range then -- security check
                 local delay = (Config.DataHeists.TypeOfDelay == "each" and (heistDelays[heistCoords] or 0) or heistDelays)
                 local delta = os.time() - delay
-                if delta >= Config.DataHeists.Delay * 60 * 1000 then
+                if delta >= Config.DataHeists.Delay * 60 then -- os.time() is in seconds
                     if Config.DataHeists.TypeOfDelay == "each" then
                         heistDelays[heistCoords] = os.time()
                     else
