@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS `computers_mail_accounts` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `identifier` varchar(40) COLLATE utf8mb4_bin NOT NULL,
   `username` varchar(16) COLLATE utf8mb4_bin NOT NULL,
-  `password` varchar(32) COLLATE utf8mb4_bin NOT NULL,
+  `password` varchar(255) COLLATE utf8mb4_bin NOT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 

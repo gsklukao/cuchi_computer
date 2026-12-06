@@ -1,6 +1,11 @@
 local PlayersInChat = {}
 
+-- [SEC] tipo e tamanho no servidor + limite de mensagens (era possível inundar o chat de todos)
+local ultimaMsg = {}
+AddEventHandler("playerDropped", function() ultimaMsg[source] = nil end)
+
 Framework.RegisterServerCallback("ccmp:cin:connect", function(id, cb, username)
+    if type(username) ~= "string" or IsStringBlank(username) or #username > 24 then return cb(false) end
     local sanitizedUsername = Sanitize(username)
 
     if not IsUsernameFree(sanitizedUsername) then
@@ -20,6 +25,11 @@ RegisterNetEvent("ccmp:cin:disconnect", function()
 end)
 
 RegisterNetEvent("ccmp:cin:message", function(message)
+    local src = source
+    if type(message) ~= "string" or #message > 300 then return end
+    local agora = GetGameTimer()
+    if ultimaMsg[src] and agora - ultimaMsg[src] < 1000 then return end
+    ultimaMsg[src] = agora
     local sanitizedMessage = Sanitize(message)
 
     if IsStringBlank(sanitizedMessage) then
