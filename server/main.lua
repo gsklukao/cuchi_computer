@@ -45,20 +45,49 @@ if Config.UseItem and Config.UseItem ~= "" then
     end)
 end
 
-Framework.RegisterServerCallback("ccmp:startComputer", function(_, cb, location)
-    cb(RegisterNewIP(location))
+-- Computer sessions are tracked by player on the server: the client only says where it opened,
+-- and only its own session can be closed (it used to close any IP by sending its location).
+local MAX_OPEN_DISTANCE = 5.0 -- meters between the player and the computer location
+local openComputers = {} -- [source] = { ip = string, laptop = boolean }
+
+function IsComputerOpenBy(src)
+    return openComputers[src] ~= nil
+end
+
+local function CloseComputer(src)
+    local session = openComputers[src]
+    if not session then return end
+    openComputers[src] = nil
+
+    if session.laptop then
+        RemoveIP(session.ip)
+    else
+        SetIPState(session.ip, false)
+    end
+
+    TriggerEvent("cuchi_computer:computerClosed", src)
+end
+
+Framework.RegisterServerCallback("ccmp:startComputer", function(id, cb, location, laptop)
+    CloseComputer(id) -- a session left open (crash, NUI reload) is replaced, not kept forever
+
+    if type(location) ~= "vector3" then return cb(false) end
+    local ped = GetPlayerPed(id)
+    if ped == 0 or #(GetEntityCoords(ped) - location) > MAX_OPEN_DISTANCE then return cb(false) end
+
+    local ip = RegisterNewIP(location)
+    if ip then
+        openComputers[id] = { ip = ip, laptop = laptop == true }
+    end
+    cb(ip)
 end)
 
-RegisterNetEvent("ccmp:stopComputer", function(location, laptop)
-    local ip = GetIPFromLocation(location)
+RegisterNetEvent("ccmp:stopComputer", function()
+    CloseComputer(source)
+end)
 
-    if ip then
-        if not laptop then
-            SetIPState(ip, false)
-        else
-            RemoveIP(ip)
-        end
-    end
+AddEventHandler("playerDropped", function()
+    CloseComputer(source)
 end)
 
 RegisterNetEvent("cuchi_computer:getIdentifier", function()
